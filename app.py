@@ -1,0 +1,413 @@
+import hmac
+import os
+import re
+import secrets
+import sqlite3
+from datetime import datetime, timezone
+from functools import wraps
+from pathlib import Path
+
+import requests
+from flask import (
+    Flask, abort, flash, jsonify, redirect, render_template, request,
+    send_from_directory, session, url_for
+)
+from werkzeug.security import check_password_hash
+from werkzeug.utils import secure_filename
+
+BASE = Path(__file__).resolve().parent
+DB_PATH = Path(os.environ.get("DATABASE_PATH", str(BASE / "droidinfo.db")))
+UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR", str(BASE / "static" / "uploads")))
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("MAX_UPLOAD_MB", "1024")) * 1024 * 1024
+
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
+ADMIN_PASSWORD_HASH = os.environ.get("ADMIN_PASSWORD_HASH")
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_WEBHOOK_SECRET = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
+ADMIN_TELEGRAM_ID = os.environ.get("ADMIN_TELEGRAM_ID", "8708664534").strip()
+SUPPORT_BOT_USERNAME = "DroidInfoSupportBot"
+
+CATEGORIES = {
+    "bug": "🐛 Сообщить об ошибке",
+    "question": "❓ Задать вопрос",
+    "idea": "💡 Предложить улучшение",
+    "install": "📦 Проблема с установкой",
+}
+
+
+def db():
+    conn = sqlite3.connect(DB_PATH, timeout=20)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    with db() as con:
+        con.execute("""CREATE TABLE IF NOT EXISTS releases (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            version TEXT NOT NULL,
+            notes TEXT NOT NULL,
+            published_at TEXT NOT NULL,
+            exe_file TEXT,
+            zip_file TEXT
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS support_tickets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            username TEXT,
+            category TEXT NOT NULL,
+            message TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open'
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS support_pending (
+            user_id INTEGER PRIMARY KEY,
+            category TEXT NOT NULL
+        )""")
+
+
+def telegram_call(method, payload):
+    if not TELEGRAM_BOT_TOKEN:
+        return None
+    try:
+        response = requests.post(
+            f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/{method}",
+            json=payload,
+            timeout=12,
+        )
+        response.raise_for_status()
+        result = response.json()
+        if not result.get("ok"):
+            app.logger.warning("Telegram API returned an unsuccessful response.")
+            return None
+        return result.get("result")
+    except requests.RequestException:
+        app.logger.exception("Telegram API request failed.")
+        return None
+
+
+def telegram_send(chat_id, text, reply_markup=None):
+    payload = {"chat_id": chat_id, "text": text}
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
+    return telegram_call("sendMessage", payload)
+
+
+def handle_telegram_update(update):
+    message = update.get("message") or update.get("edited_message")
+    callback = update.get("callback_query")
+
+    if callback:
+        callback_id = callback.get("id")
+        callback_data = callback.get("data", "")
+        user = callback.get("from", {})
+        user_id = user.get("id")
+        telegram_call("answerCallbackQuery", {"callback_query_id": callback_id})
+        if not user_id or not callback_data.startswith("cat:"):
+            return
+        category = callback_data.split(":", 1)[1]
+        if category not in CATEGORIES:
+            return
+        with db() as con:
+            con.execute(
+                "INSERT INTO support_pending(user_id, category) VALUES(?, ?) "
+                "ON CONFLICT(user_id) DO UPDATE SET category=excluded.category",
+                (user_id, category),
+            )
+        telegram_send(
+            user_id,
+            f"Тема: {CATEGORIES[category]}\n\n"
+            "Напиши одним сообщением, что произошло или чем мы можем помочь. "
+            "По возможности укажи версию DroidInfo и Windows.",
+        )
+        return
+
+    if not message:
+        return
+    chat = message.get("chat", {})
+    user = message.get("from", {})
+    user_id = user.get("id")
+    chat_id = chat.get("id")
+    text = (message.get("text") or "").strip()
+    if not user_id or not chat_id or not text:
+        return
+
+    # Admin commands
+    if str(user_id) == ADMIN_TELEGRAM_ID:
+        if text.startswith("/reply"):
+            parts = text.split(maxsplit=2)
+            if len(parts) < 3 or not parts[1].isdigit():
+                telegram_send(chat_id, "Формат: /reply НОМЕР текст ответа")
+                return
+            ticket_id = int(parts[1])
+            with db() as con:
+                ticket = con.execute(
+                    "SELECT user_id FROM support_tickets WHERE id=?",
+                    (ticket_id,),
+                ).fetchone()
+            if not ticket:
+                telegram_send(chat_id, "Обращение не найдено.")
+                return
+            result = telegram_send(
+                ticket["user_id"],
+                f"💬 Ответ поддержки DroidInfo по обращению №{ticket_id}:\n\n{parts[2]}",
+            )
+            telegram_send(
+                chat_id,
+                f"✅ Ответ отправлен по обращению №{ticket_id}."
+                if result else "Не удалось отправить ответ пользователю.",
+            )
+            return
+
+        if text.startswith("/close"):
+            parts = text.split(maxsplit=1)
+            if len(parts) < 2 or not parts[1].isdigit():
+                telegram_send(chat_id, "Формат: /close НОМЕР")
+                return
+            with db() as con:
+                cur = con.execute(
+                    "UPDATE support_tickets SET status='closed' WHERE id=?",
+                    (int(parts[1]),),
+                )
+            telegram_send(chat_id, "Обращение закрыто." if cur.rowcount else "Обращение не найдено.")
+            return
+
+        if text.startswith("/tickets"):
+            with db() as con:
+                rows = con.execute(
+                    "SELECT id, category, username, created_at FROM support_tickets "
+                    "WHERE status='open' ORDER BY id DESC LIMIT 20"
+                ).fetchall()
+            if not rows:
+                telegram_send(chat_id, "Открытых обращений пока нет.")
+                return
+            lines = ["📋 Открытые обращения:"]
+            for row in rows:
+                username = f"@{row['username']}" if row["username"] else "без username"
+                lines.append(
+                    f"№{row['id']} · {CATEGORIES.get(row['category'], row['category'])} · {username}"
+                )
+            telegram_send(chat_id, "\n".join(lines))
+            return
+
+    if text.startswith("/start"):
+        keyboard = [
+            [{"text": label, "callback_data": f"cat:{key}"}]
+            for key, label in CATEGORIES.items()
+        ]
+        telegram_send(
+            chat_id,
+            "Привет! Это техническая поддержка DroidInfo.\n\nВыбери тему обращения:",
+            {"inline_keyboard": keyboard},
+        )
+        return
+
+    with db() as con:
+        pending = con.execute(
+            "SELECT category FROM support_pending WHERE user_id=?",
+            (user_id,),
+        ).fetchone()
+    if not pending:
+        telegram_send(chat_id, "Чтобы создать обращение, отправь /start и выбери тему.")
+        return
+
+    category = pending["category"]
+    username = user.get("username")
+    created = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with db() as con:
+        cur = con.execute(
+            """INSERT INTO support_tickets
+               (user_id, username, category, message, created_at)
+               VALUES (?, ?, ?, ?, ?)""",
+            (user_id, username, category, text[:8000], created),
+        )
+        ticket_id = cur.lastrowid
+        con.execute("DELETE FROM support_pending WHERE user_id=?", (user_id,))
+
+    telegram_send(
+        chat_id,
+        f"✅ Обращение №{ticket_id} отправлено в поддержку DroidInfo.\n"
+        "Мы ответим тебе здесь, в Telegram.",
+    )
+    username_label = f"@{username}" if username else "не указан"
+    admin_text = (
+        f"📩 Новое обращение DroidInfo №{ticket_id}\n"
+        f"Тема: {CATEGORIES.get(category, category)}\n"
+        f"Пользователь: {user.get('first_name', '')} {user.get('last_name', '')}\n"
+        f"Username: {username_label}\n"
+        f"Telegram ID: {user_id}\n\n{text[:3500]}\n\n"
+        f"Ответ: /reply {ticket_id} текст ответа\n"
+        f"Закрыть: /close {ticket_id}"
+    )
+    telegram_send(ADMIN_TELEGRAM_ID, admin_text)
+
+
+def admin_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not session.get("admin"):
+            return redirect(url_for("login", next=request.path))
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def valid_version(value):
+    return bool(re.fullmatch(r"\d+(?:\.\d+){1,3}(?:[-+][A-Za-z0-9.-]+)?", value.strip()))
+
+
+def save_upload(field, version, ext):
+    file = request.files.get(field)
+    if not file or not file.filename:
+        return None
+    original = secure_filename(file.filename)
+    if not original.lower().endswith("." + ext):
+        raise ValueError(f"Для поля {field.upper()} нужен файл .{ext}")
+    safe_version = re.sub(r"[^A-Za-z0-9._-]", "_", version)
+    name = f"DroidInfo-PC-{safe_version}.{ext}"
+    file.save(UPLOAD_DIR / name)
+    return name
+
+
+@app.after_request
+def security_headers(response):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@app.route("/healthz")
+def healthz():
+    return jsonify(status="ok")
+
+
+@app.route("/")
+def index():
+    with db() as con:
+        releases = con.execute("SELECT * FROM releases ORDER BY id DESC").fetchall()
+    latest = releases[0] if releases else None
+    return render_template(
+        "index.html",
+        latest=latest,
+        releases=releases,
+        support_url=f"https://t.me/{SUPPORT_BOT_USERNAME}",
+    )
+
+
+@app.route("/telegram/webhook", methods=["POST"])
+def telegram_webhook():
+    expected = TELEGRAM_WEBHOOK_SECRET
+    supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not expected or not hmac.compare_digest(supplied, expected):
+        abort(403)
+    update = request.get_json(silent=True) or {}
+    handle_telegram_update(update)
+    return jsonify(ok=True)
+
+
+@app.route("/download/<int:release_id>/<kind>")
+def download(release_id, kind):
+    if kind not in ("exe", "zip"):
+        abort(404)
+    with db() as con:
+        row = con.execute("SELECT * FROM releases WHERE id=?", (release_id,)).fetchone()
+    if not row:
+        abort(404)
+    filename = row[f"{kind}_file"]
+    if not filename or not (UPLOAD_DIR / filename).is_file():
+        abort(404)
+    return send_from_directory(UPLOAD_DIR, filename, as_attachment=True, download_name=filename)
+
+
+@app.route("/admin/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        valid = False
+        if ADMIN_PASSWORD_HASH:
+            valid = check_password_hash(ADMIN_PASSWORD_HASH, password)
+        elif ADMIN_PASSWORD:
+            valid = secrets.compare_digest(password, ADMIN_PASSWORD)
+        if valid:
+            session.clear()
+            session["admin"] = True
+            return redirect(request.args.get("next") or url_for("dashboard"))
+        flash("Неверный пароль. Попробуй ещё раз.", "error")
+    return render_template("login.html")
+
+
+@app.route("/admin/logout", methods=["POST"])
+@admin_required
+def logout():
+    session.clear()
+    return redirect(url_for("index"))
+
+
+@app.route("/admin")
+@admin_required
+def dashboard():
+    with db() as con:
+        releases = con.execute("SELECT * FROM releases ORDER BY id DESC").fetchall()
+    return render_template("admin.html", releases=releases)
+
+
+@app.route("/admin/publish", methods=["POST"])
+@admin_required
+def publish():
+    version = request.form.get("version", "").strip()
+    notes = request.form.get("notes", "").strip()
+    if not valid_version(version):
+        flash("Укажи версию в формате 0.4 или 1.2.3.", "error")
+        return redirect(url_for("dashboard"))
+    if not notes:
+        flash("Добавь описание изменений.", "error")
+        return redirect(url_for("dashboard"))
+    try:
+        exe_name = save_upload("exe_file", version, "exe")
+        zip_name = save_upload("zip_file", version, "zip")
+    except ValueError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("dashboard"))
+    if not exe_name and not zip_name:
+        flash("Загрузи хотя бы один файл: EXE или ZIP.", "error")
+        return redirect(url_for("dashboard"))
+    published = datetime.now(timezone.utc).isoformat(timespec="minutes")
+    with db() as con:
+        con.execute(
+            "INSERT INTO releases(version, notes, published_at, exe_file, zip_file) VALUES(?,?,?,?,?)",
+            (version, notes, published, exe_name, zip_name),
+        )
+    flash(f"Версия {version} опубликована!", "success")
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/admin/delete/<int:release_id>", methods=["POST"])
+@admin_required
+def delete_release(release_id):
+    with db() as con:
+        row = con.execute("SELECT * FROM releases WHERE id=?", (release_id,)).fetchone()
+        if row:
+            for key in ("exe_file", "zip_file"):
+                filename = row[key]
+                if filename:
+                    (UPLOAD_DIR / filename).unlink(missing_ok=True)
+            con.execute("DELETE FROM releases WHERE id=?", (release_id,))
+    flash("Релиз удалён.", "success")
+    return redirect(url_for("dashboard"))
+
+
+@app.errorhandler(413)
+def too_large(_):
+    return "Файл слишком большой. Уменьши файл или увеличь MAX_UPLOAD_MB.", 413
+
+
+init_db()
+
+if os.environ.get("RENDER") and not (ADMIN_PASSWORD or ADMIN_PASSWORD_HASH):
+    raise RuntimeError("Set ADMIN_PASSWORD or ADMIN_PASSWORD_HASH in Render environment variables.")
