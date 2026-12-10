@@ -66,13 +66,12 @@ private struct GlassHomeView: View {
                     }
                     .padding(.horizontal, 18)
                     .padding(.top, 18)
-                    .frame(maxWidth: 640)
                     .frame(maxWidth: .infinity)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 tabBar
             }
-            .frame(maxWidth: 640)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .preferredColorScheme(.dark)
         .onAppear { UIDevice.current.isBatteryMonitoringEnabled = true }
