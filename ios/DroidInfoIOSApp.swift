@@ -137,8 +137,8 @@ private struct ContentView: View {
                     .font(.system(size: 14, weight: .medium, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.64))
                 HStack(spacing: 8) {
-                    badge("Экран 120 Гц")
-                    badge("Super Retina XDR")
+                    badge("Экран до \(UIScreen.main.maximumFramesPerSecond) Гц")
+                    badge("Масштаб \(Int(UIScreen.main.scale))×")
                 }
                 .padding(.top, 3)
             }
