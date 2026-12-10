@@ -57,12 +57,11 @@ private struct ContentView: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 18)
-                    .frame(maxWidth: 640)
                     .frame(maxWidth: .infinity)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: 640)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .preferredColorScheme(.dark)
         .onAppear {
