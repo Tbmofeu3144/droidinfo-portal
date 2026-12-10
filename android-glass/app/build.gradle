@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 
 android {
     namespace 'com.example.droidinfo'
-    compileSdk 37
+    compileSdk 36
     defaultConfig {
         applicationId 'com.example.droidinfoglass'
         minSdk 26
