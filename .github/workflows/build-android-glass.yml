@@ -30,7 +30,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.4.1'
+          gradle-version: '9.6.0'
       - name: Assemble debug APK
         working-directory: android-glass
         run: gradle --no-daemon :app:assembleDebug
