@@ -13,3 +13,22 @@
 .countdown-note{margin:10px 0 0;color:#9fb9d8;font-size:13px}
 .countdown-note.released{color:var(--cyan);font-weight:750}
 @media(max-width:480px){.countdown-panel{padding:23px 14px}.countdown{gap:7px}.time-unit{padding:14px 4px}.time-unit span{font-size:9px;letter-spacing:.4px}}
+
+
+/* Liquid Glass treatment for desktop and mobile */
+:root{--panel:rgba(255,255,255,.075);--panel2:rgba(255,255,255,.12);--line:rgba(235,245,255,.18)}
+body{position:relative;isolation:isolate;min-height:100vh;background:radial-gradient(ellipse at 78% 0,rgba(41,118,192,.26),transparent 35%),radial-gradient(ellipse at 8% 52%,rgba(126,91,201,.18),transparent 38%),linear-gradient(145deg,#07101c,#0a1727 52%,#111a2b)}
+body:before,body:after{content:"";position:fixed;z-index:-1;pointer-events:none;width:360px;height:360px;border-radius:50%;filter:blur(100px);opacity:.28}
+body:before{top:12%;right:-170px;background:#48a8ff}body:after{bottom:-80px;left:-180px;background:#9470fa}
+.top{background:rgba(7,14,25,.64);backdrop-filter:blur(28px) saturate(170%);-webkit-backdrop-filter:blur(28px) saturate(170%);border-bottom-color:rgba(255,255,255,.14)}
+.navbtn,.button.ghost,.card,.form-card,.download-panel,.countdown-panel,.time-unit,.release,.empty,.notice{backdrop-filter:blur(24px) saturate(165%);-webkit-backdrop-filter:blur(24px) saturate(165%);border-color:rgba(255,255,255,.19);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 40px rgba(0,0,0,.18)}
+.hero{border:1px solid rgba(255,255,255,.2);border-radius:26px;background:linear-gradient(120deg,rgba(136,210,255,.13),rgba(146,127,255,.10) 55%,rgba(255,255,255,.045));}
+.card,.form-card,.release,.empty{background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(173,211,255,.045) 52%,rgba(255,255,255,.065))}
+.card{border-radius:20px}.card-icon{background:rgba(119,183,255,.2);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(16px)}
+.download-panel,.countdown-panel{background:radial-gradient(ellipse at 87% 2%,rgba(64,171,229,.23),transparent 40%),linear-gradient(120deg,rgba(255,255,255,.12),rgba(145,125,236,.08));border-radius:24px}
+.time-unit{background:rgba(255,255,255,.075)}.release{background:rgba(255,255,255,.065)}
+.button.primary{box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 10px 32px rgba(54,143,255,.24)}
+.float-chip{background:rgba(15,27,46,.6);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);border-color:rgba(255,255,255,.25)}
+input,.form-card textarea{background:rgba(7,16,30,.46)!important;backdrop-filter:blur(18px);border-color:rgba(255,255,255,.18)!important}
+nav a:hover,.button:hover,.card:hover{filter:brightness(1.12)}
+@media(max-width:780px){.hero{background:linear-gradient(145deg,rgba(139,212,255,.14),rgba(142,122,236,.08))}.top{backdrop-filter:blur(22px) saturate(170%)}}
