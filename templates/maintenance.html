@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#09090b">
   <meta name="robots" content="noindex, nofollow">
   <title>Завозим новинки — DroidInfo</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='droidinfo-logo.svg') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -13,7 +14,7 @@
 </head>
 <body class="maintenance-body">
   <main class="maintenance-shell">
-    <div class="maintenance-brand"><span class="maintenance-mark">D</span><span>DroidInfo</span></div>
+    <div class="maintenance-brand"><img class="maintenance-logo" src="{{ url_for('static', filename='droidinfo-logo.svg') }}" alt=""><span>DroidInfo</span></div>
     <div class="maintenance-content">
       <div class="maintenance-orbit maintenance-orbit-one"></div>
       <div class="maintenance-orbit maintenance-orbit-two"></div>
