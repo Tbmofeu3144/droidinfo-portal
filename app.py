@@ -80,6 +80,10 @@ def init_db():
             exe_file TEXT,
             zip_file TEXT
         )""")
+        columns = {row["name"] for row in con.execute("PRAGMA table_info(releases)")}
+        for column in ("apk_file", "ipa_file"):
+            if column not in columns:
+                con.execute(f"ALTER TABLE releases ADD COLUMN {column} TEXT")
         con.execute("""CREATE TABLE IF NOT EXISTS support_tickets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
@@ -405,7 +409,7 @@ def telegram_webhook():
 @app.route("/download/<int:release_id>/<kind>")
 @login_required
 def download(release_id, kind):
-    if kind not in ("exe", "zip"):
+    if kind not in ("exe", "zip", "apk", "ipa"):
         abort(404)
     with db() as con:
         row = con.execute("SELECT * FROM releases WHERE id=?", (release_id,)).fetchone()
@@ -463,17 +467,21 @@ def publish():
     try:
         exe_name = save_upload("exe_file", version, "exe")
         zip_name = save_upload("zip_file", version, "zip")
+        apk_name = save_upload("apk_file", version, "apk")
+        ipa_name = save_upload("ipa_file", version, "ipa")
     except ValueError as exc:
         flash(str(exc), "error")
         return redirect(url_for("dashboard"))
-    if not exe_name and not zip_name:
-        flash("Загрузи хотя бы один файл: EXE или ZIP.", "error")
+    if not any((exe_name, zip_name, apk_name, ipa_name)):
+        flash("Загрузи хотя бы один файл: EXE, ZIP, APK или IPA.", "error")
         return redirect(url_for("dashboard"))
     published = datetime.now(timezone.utc).isoformat(timespec="minutes")
     with db() as con:
         con.execute(
-            "INSERT INTO releases(version, notes, published_at, exe_file, zip_file) VALUES(?,?,?,?,?)",
-            (version, notes, published, exe_name, zip_name),
+            """INSERT INTO releases
+               (version, notes, published_at, exe_file, zip_file, apk_file, ipa_file)
+               VALUES(?,?,?,?,?,?,?)""",
+            (version, notes, published, exe_name, zip_name, apk_name, ipa_name),
         )
     flash(f"Версия {version} опубликована!", "success")
     return redirect(url_for("dashboard"))
@@ -485,7 +493,7 @@ def delete_release(release_id):
     with db() as con:
         row = con.execute("SELECT * FROM releases WHERE id=?", (release_id,)).fetchone()
         if row:
-            for key in ("exe_file", "zip_file"):
+            for key in ("exe_file", "zip_file", "apk_file", "ipa_file"):
                 filename = row[key]
                 if filename:
                     (UPLOAD_DIR / filename).unlink(missing_ok=True)
