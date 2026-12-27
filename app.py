@@ -429,7 +429,7 @@ def login():
             valid = secrets.compare_digest(password, ADMIN_PASSWORD)
         if valid:
             session["admin"] = True
-            return redirect(request.args.get("next") or url_for("dashboard"))
+            return redirect(safe_next(request.args.get("next")) if request.args.get("next") else url_for("dashboard"))
         flash("Неверный пароль. Попробуй ещё раз.", "error")
     return render_template("login.html")
 
