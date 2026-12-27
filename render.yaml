@@ -13,6 +13,14 @@ services:
         generateValue: true
       - key: ADMIN_PASSWORD
         sync: false
+      - key: ADMIN_PATH
+        value: /secret-admin
+      - key: ADMIN_GOOGLE_EMAIL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
       - key: ADMIN_TELEGRAM_ID
         value: "8708664534"
       - key: TELEGRAM_BOT_TOKEN
