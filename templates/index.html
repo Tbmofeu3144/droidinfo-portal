@@ -5,18 +5,21 @@
   <section class="hero-shell">
     <div class="hero-copy">
       <div class="eyebrow"><span class="eyebrow-dot"></span> DROIDINFO PC · ДЛЯ WINDOWS</div>
-      <h1>Знакомься.<br><span>Со своим ПК.</span></h1>
-      <p class="hero-description">Вся информация о компьютере — от процессора до видеокарты — в одном простом и аккуратном приложении.</p>
+      <h1>Всё о твоём ПК.<br><span>Просто и понятно.</span></h1>
+      <p class="hero-description">Процессор, память, графика и Windows — собраны в одном приложении с понятным и аккуратным интерфейсом.</p>
       <div class="hero-actions">
         <a class="button button-dark" href="#download">Скачать DroidInfo <span>↓</span></a>
         <a class="text-link" href="#features">Узнать больше <span>↗</span></a>
       </div>
       <div class="hero-meta"><span>Для Windows 10 и 11</span><span class="meta-separator"></span><span>EXE · ZIP · APK · IPA</span></div>
     </div>
-    <div class="hero-visual" aria-label="Логотип DroidInfo PC">
-      <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
-      <div class="hero-logo-card"><img src="{{ url_for('static', filename='droidinfo-logo.png') }}" alt="DroidInfo"></div>
-      <div class="floating-label"><span class="status-dot"></span> SYSTEM INFORMATION</div>
+    <div class="hero-visual hero-visual-clean" aria-label="DroidInfo">
+      <div class="hero-glow"></div>
+      <div class="hero-logo-card hero-logo-card-clean">
+        <img src="{{ url_for('static', filename='droidinfo-logo.svg') }}" alt="DroidInfo">
+      </div>
+      <div class="hero-wordmark">DroidInfo</div>
+      <div class="hero-caption">Информация о системе. Ничего лишнего.</div>
     </div>
   </section>
 
@@ -65,7 +68,7 @@
     <div class="download-top"><div><div class="eyebrow">ЦЕНТР ЗАГРУЗОК</div><h2>Всё готово.<br><span>Остался один клик.</span></h2></div><p>Загружай актуальную версию DroidInfo PC только с официального сайта.</p></div>
     {% if latest %}
       <div class="latest-release">
-        <div class="release-main"><div class="release-app-icon"><img src="{{ url_for('static', filename='droidinfo-logo.png') }}" alt=""></div><div><div class="release-name">DroidInfo PC <span>v{{ latest.version }}</span></div><div class="release-date">Опубликовано {{ latest.published_at[:10] }}</div></div></div>
+        <div class="release-main"><div class="release-app-icon"><img src="{{ url_for('static', filename='droidinfo-logo.svg') }}" alt=""></div><div><div class="release-name">DroidInfo PC <span>v{{ latest.version }}</span></div><div class="release-date">Опубликовано {{ latest.published_at[:10] }}</div></div></div>
         <div class="release-notes">{{ latest.notes }}</div>
         <div class="release-downloads">
           {% if latest.exe_file %}<a class="button button-dark" href="{{ url_for('download', release_id=latest.id, kind='exe') }}">Скачать EXE ↓</a>{% endif %}
