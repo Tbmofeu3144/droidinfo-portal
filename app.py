@@ -361,13 +361,14 @@ def google_callback():
     if not email or not userinfo.get("email_verified"):
         flash("Google не подтвердил адрес аккаунта. Попробуй другой аккаунт.", "error")
         return redirect(url_for("google_login"))
+    destination = session.pop("oauth_next", None) or request.args.get("next")
     session.clear()
     session["user"] = {
         "email": email,
         "name": userinfo.get("name") or email,
         "picture": userinfo.get("picture"),
     }
-    return redirect(safe_next(session.pop("oauth_next", None) or request.args.get("next")))
+    return redirect(safe_next(destination))
 
 
 @app.route("/logout", methods=["POST"])
