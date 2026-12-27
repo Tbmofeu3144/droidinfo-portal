@@ -27,6 +27,10 @@ app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("MAX_UPLOAD_MB", "1024")) 
 
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
 ADMIN_PASSWORD_HASH = os.environ.get("ADMIN_PASSWORD_HASH")
+# A non-linked admin URL; authentication below remains the actual access control.
+ADMIN_PATH = os.environ.get("ADMIN_PATH", "/secret-admin").rstrip("/") or "/secret-admin"
+if not ADMIN_PATH.startswith("/"):
+    raise RuntimeError("ADMIN_PATH must start with /.")
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_WEBHOOK_SECRET = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
 ADMIN_TELEGRAM_ID = os.environ.get("ADMIN_TELEGRAM_ID", "8708664534").strip()
@@ -325,7 +329,7 @@ def download(release_id, kind):
     return send_from_directory(UPLOAD_DIR, filename, as_attachment=True, download_name=filename)
 
 
-@app.route("/admin/login", methods=["GET", "POST"])
+@app.route(f"{ADMIN_PATH}/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
         password = request.form.get("password", "")
@@ -342,14 +346,14 @@ def login():
     return render_template("login.html")
 
 
-@app.route("/admin/logout", methods=["POST"])
+@app.route(f"{ADMIN_PATH}/logout", methods=["POST"])
 @admin_required
 def logout():
     session.clear()
     return redirect(url_for("index"))
 
 
-@app.route("/admin")
+@app.route(ADMIN_PATH)
 @admin_required
 def dashboard():
     with db() as con:
@@ -357,7 +361,7 @@ def dashboard():
     return render_template("admin.html", releases=releases)
 
 
-@app.route("/admin/publish", methods=["POST"])
+@app.route(f"{ADMIN_PATH}/publish", methods=["POST"])
 @admin_required
 def publish():
     version = request.form.get("version", "").strip()
@@ -387,7 +391,7 @@ def publish():
     return redirect(url_for("dashboard"))
 
 
-@app.route("/admin/delete/<int:release_id>", methods=["POST"])
+@app.route(f"{ADMIN_PATH}/delete/<int:release_id>", methods=["POST"])
 @admin_required
 def delete_release(release_id):
     with db() as con:
