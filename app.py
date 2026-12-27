@@ -46,6 +46,7 @@ app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("MAX_UPLOAD_MB", "1024")) 
 
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
 ADMIN_PASSWORD_HASH = os.environ.get("ADMIN_PASSWORD_HASH")
+ADMIN_GOOGLE_EMAIL = os.environ.get("ADMIN_GOOGLE_EMAIL", "").strip().lower()
 # A non-linked admin URL; authentication below remains the actual access control.
 ADMIN_PATH = os.environ.get("ADMIN_PATH", "/secret-admin").rstrip("/") or "/secret-admin"
 if not ADMIN_PATH.startswith("/"):
@@ -289,6 +290,8 @@ def admin_required(fn):
     def wrapper(*args, **kwargs):
         if not session.get("user") or not session.get("admin"):
             return redirect(url_for("login", next=request.path))
+        if ADMIN_GOOGLE_EMAIL and session.get("user", {}).get("email") != ADMIN_GOOGLE_EMAIL:
+            abort(403)
         return fn(*args, **kwargs)
     return wrapper
 
@@ -335,6 +338,7 @@ def google_login():
 
 @app.route("/auth/google")
 def google_authorize():
+    session["oauth_next"] = request.args.get("next")
     if not (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET):
         flash("Вход через Google ещё не настроен. Администратору нужно добавить OAuth-ключи в Render.", "error")
         return redirect(url_for("google_login"))
