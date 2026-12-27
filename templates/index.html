@@ -11,7 +11,7 @@
         <a class="button button-dark" href="#download">Скачать DroidInfo <span>↓</span></a>
         <a class="text-link" href="#features">Узнать больше <span>↗</span></a>
       </div>
-      <div class="hero-meta"><span>Для Windows 10 и 11</span><span class="meta-separator"></span><span>EXE · ZIP</span></div>
+      <div class="hero-meta"><span>Для Windows 10 и 11</span><span class="meta-separator"></span><span>EXE · ZIP · APK · IPA</span></div>
     </div>
     <div class="hero-visual" aria-label="Логотип DroidInfo PC">
       <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
@@ -67,7 +67,12 @@
       <div class="latest-release">
         <div class="release-main"><div class="release-app-icon"><img src="{{ url_for('static', filename='droidinfo-logo.png') }}" alt=""></div><div><div class="release-name">DroidInfo PC <span>v{{ latest.version }}</span></div><div class="release-date">Опубликовано {{ latest.published_at[:10] }}</div></div></div>
         <div class="release-notes">{{ latest.notes }}</div>
-        <div class="release-downloads">{% if latest.exe_file %}<a class="button button-dark" href="{{ url_for('download', release_id=latest.id, kind='exe') }}">Скачать EXE ↓</a>{% endif %}{% if latest.zip_file %}<a class="button button-outline" href="{{ url_for('download', release_id=latest.id, kind='zip') }}">Скачать ZIP ↓</a>{% endif %}</div>
+        <div class="release-downloads">
+          {% if latest.exe_file %}<a class="button button-dark" href="{{ url_for('download', release_id=latest.id, kind='exe') }}">Скачать EXE ↓</a>{% endif %}
+          {% if latest.zip_file %}<a class="button button-outline" href="{{ url_for('download', release_id=latest.id, kind='zip') }}">Скачать ZIP ↓</a>{% endif %}
+          {% if latest.apk_file %}<a class="button button-outline" href="{{ url_for('download', release_id=latest.id, kind='apk') }}">Скачать APK ↓</a>{% endif %}
+          {% if latest.ipa_file %}<a class="button button-outline" href="{{ url_for('download', release_id=latest.id, kind='ipa') }}">Скачать IPA ↓</a>{% endif %}
+        </div>
       </div>
     {% else %}
       <div class="empty-state"><div class="empty-mark">✳</div><h3>Первая версия уже на подходе.</h3><p>Как только релиз будет опубликован, здесь появятся ссылки на скачивание.</p><span class="release-pill">РЕЛИЗ ЕЩЁ НЕ ОПУБЛИКОВАН</span></div>
