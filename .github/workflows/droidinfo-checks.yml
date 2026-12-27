@@ -1,0 +1,38 @@
+name: DroidInfo checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [apple-redesign]
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Compile Python
+        run: python -m py_compile app.py
+      - name: Smoke test Flask routes
+        env:
+          DATABASE_PATH: /tmp/droidinfo-ci.db
+          UPLOAD_DIR: /tmp/droidinfo-ci-uploads
+          SECRET_KEY: ci-only-secret
+          ADMIN_PASSWORD: ci-only-password
+          GOOGLE_CLIENT_ID: ci-client-id
+          GOOGLE_CLIENT_SECRET: ci-client-secret
+        run: |
+          python - <<'PY'
+          import app
+          client = app.app.test_client()
+          assert client.get("/healthz").status_code == 200
+          assert client.get("/").status_code == 302
+          assert client.get("/login").status_code == 200
+          assert client.get("/secret-admin").status_code == 302
+          print("DroidInfo smoke tests passed")
+          PY
