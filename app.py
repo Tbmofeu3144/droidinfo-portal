@@ -84,6 +84,8 @@ def init_db():
         for column in ("apk_file", "ipa_file"):
             if column not in columns:
                 con.execute(f"ALTER TABLE releases ADD COLUMN {column} TEXT")
+        if "github_release_url" not in columns:
+            con.execute("ALTER TABLE releases ADD COLUMN github_release_url TEXT")
         con.execute("""CREATE TABLE IF NOT EXISTS support_tickets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
@@ -317,6 +319,80 @@ def save_upload(field, version, ext):
     return name
 
 
+def mirror_release_to_github(version, notes, files):
+    """Create/update the matching GitHub Release and mirror uploaded assets."""
+    token = os.environ.get("GITHUB_RELEASES_TOKEN", "").strip()
+    repo = os.environ.get("GITHUB_RELEASES_REPO", "Tbmofeu3144/DroidInfo-releases-").strip()
+    if not token:
+        return None, "В Render не задан GITHUB_RELEASES_TOKEN."
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
+        return None, "Неверно задан GITHUB_RELEASES_REPO."
+
+    api = "https://api.github.com"
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": "Bearer " + token,
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    tag = "v" + version
+    release_url = api + "/repos/" + repo + "/releases/tags/" + tag
+    try:
+        response = requests.get(release_url, headers=headers, timeout=20)
+        if response.status_code == 404:
+            prerelease = bool(re.search(r"(?:alpha|beta|rc)", version, re.IGNORECASE))
+            response = requests.post(
+                api + "/repos/" + repo + "/releases",
+                headers=headers,
+                json={
+                    "tag_name": tag,
+                    "name": "DroidInfo " + version,
+                    "body": notes,
+                    "draft": False,
+                    "prerelease": prerelease,
+                },
+                timeout=30,
+            )
+        response.raise_for_status()
+        release = response.json()
+        upload_url = release.get("upload_url", "").split("{", 1)[0]
+        if not upload_url:
+            raise RuntimeError("GitHub не вернул адрес загрузки файлов.")
+
+        for filename in files:
+            asset_name = Path(filename).name
+            assets_response = requests.get(
+                api + "/repos/" + repo + "/releases/" + str(release["id"]) + "/assets",
+                headers=headers,
+                timeout=20,
+            )
+            assets_response.raise_for_status()
+            for asset in assets_response.json():
+                if asset.get("name") == asset_name:
+                    delete_response = requests.delete(
+                        api + "/repos/" + repo + "/releases/assets/" + str(asset["id"]),
+                        headers=headers,
+                        timeout=20,
+                    )
+                    delete_response.raise_for_status()
+
+            with (UPLOAD_DIR / filename).open("rb") as file_handle:
+                upload_response = requests.post(
+                    upload_url + "?name=" + requests.utils.quote(asset_name),
+                    headers={
+                        **headers,
+                        "Content-Type": "application/octet-stream",
+                    },
+                    data=file_handle,
+                    timeout=(30, 900),
+                )
+            upload_response.raise_for_status()
+
+        return release.get("html_url"), None
+    except (requests.RequestException, KeyError, RuntimeError, ValueError) as exc:
+        app.logger.warning("GitHub release mirroring failed: %s", str(exc)[:500])
+        return None, "GitHub не получил копию файлов: " + str(exc)[:300]
+
+
 @app.after_request
 def security_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -477,13 +553,28 @@ def publish():
         return redirect(url_for("dashboard"))
     published = datetime.now(timezone.utc).isoformat(timespec="minutes")
     with db() as con:
-        con.execute(
+        cur = con.execute(
             """INSERT INTO releases
                (version, notes, published_at, exe_file, zip_file, apk_file, ipa_file)
                VALUES(?,?,?,?,?,?,?)""",
             (version, notes, published, exe_name, zip_name, apk_name, ipa_name),
         )
-    flash(f"Версия {version} опубликована!", "success")
+        release_id = cur.lastrowid
+
+    uploaded_files = [name for name in (exe_name, zip_name, apk_name, ipa_name) if name]
+    github_url, mirror_error = mirror_release_to_github(version, notes, uploaded_files)
+    if github_url:
+        with db() as con:
+            con.execute(
+                "UPDATE releases SET github_release_url=? WHERE id=?",
+                (github_url, release_id),
+            )
+        flash(f"Версия {version} опубликована на сайте и скопирована в GitHub!", "success")
+    else:
+        flash(
+            f"Версия {version} опубликована на сайте. Резервная копия GitHub не создана: {mirror_error}",
+            "warning",
+        )
     return redirect(url_for("dashboard"))
 
 
