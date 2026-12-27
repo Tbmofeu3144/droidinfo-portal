@@ -331,6 +331,24 @@ def healthz():
     return jsonify(status="ok")
 
 
+@app.before_request
+def maintenance_gate():
+    maintenance_enabled = os.environ.get("MAINTENANCE_MODE", "").strip().lower() in {"1", "true", "yes", "on"}
+    if not maintenance_enabled:
+        return None
+    if request.endpoint in {"maintenance", "healthz", "static"}:
+        return None
+    # Keep the private admin area reachable so the owner can manage the site.
+    if session.get("admin"):
+        return None
+    return redirect(url_for("maintenance"))
+
+
+@app.route("/maintenance")
+def maintenance():
+    return render_template("maintenance.html"), 503
+
+
 @app.route("/login")
 def google_login():
     if session.get("user"):
