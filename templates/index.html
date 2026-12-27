@@ -65,7 +65,7 @@
   </section>
 
   <section class="download-section" id="download">
-    <div class="download-top"><div><div class="eyebrow">ЦЕНТР ЗАГРУЗОК</div><h2>Всё готово.<br><span>Остался один клик.</span></h2></div><p>Загружай актуальную версию DroidInfo PC только с официального сайта.</p></div>
+    <div class="download-top"><div><div class="eyebrow">ЦЕНТР ЗАГРУЗОК</div><h2>Всё готово.<br><span>Остался один клик.</span></h2></div><p>Основная загрузка — напрямую с DroidInfo.cc. GitHub доступен как резервный источник.</p></div>
     {% if latest %}
       <div class="latest-release">
         <div class="release-main"><div class="release-app-icon"><img src="{{ url_for('static', filename='droidinfo-logo.svg') }}" alt=""></div><div><div class="release-name">DroidInfo PC <span>v{{ latest.version }}</span></div><div class="release-date">Опубликовано {{ latest.published_at[:10] }}</div></div></div>
@@ -76,9 +76,10 @@
           {% if latest.apk_file %}<a class="button button-outline" href="{{ url_for('download', release_id=latest.id, kind='apk') }}">Скачать APK ↓</a>{% endif %}
           {% if latest.ipa_file %}<a class="button button-outline" href="{{ url_for('download', release_id=latest.id, kind='ipa') }}">Скачать IPA ↓</a>{% endif %}
         </div>
+        <p class="download-fallback">Проблемы со скачиванием с сайта? <a href="https://github.com/Tbmofeu3144/DroidInfo-releases-/releases" target="_blank" rel="noopener">Открыть резервные релизы на GitHub ↗</a></p>
       </div>
     {% else %}
-      <div class="empty-state"><div class="empty-mark">✳</div><h3>Первая версия уже на подходе.</h3><p>Как только релиз будет опубликован, здесь появятся ссылки на скачивание.</p><span class="release-pill">РЕЛИЗ ЕЩЁ НЕ ОПУБЛИКОВАН</span></div>
+      <div class="empty-state"><div class="empty-mark">✳</div><h3>Первая версия уже на подходе.</h3><p>Как только релиз будет опубликован, здесь появятся ссылки на скачивание.</p><span class="release-pill">РЕЛИЗ ЕЩЁ НЕ ОПУБЛИКОВАН</span><p class="download-fallback"><a href="https://github.com/Tbmofeu3144/DroidInfo-releases-/releases" target="_blank" rel="noopener">Проверить резервные релизы на GitHub ↗</a></p></div>
     {% endif %}
   </section>
 
