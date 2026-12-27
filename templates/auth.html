@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Вход через Google — DroidInfo{% endblock %}
+{% block content %}
+<main class="login-shell"><section class="login-card">
+  <div class="eyebrow">DROIDINFO ACCOUNT</div>
+  <div class="login-mark"><img src="{{ url_for('static', filename='droidinfo-logo.png') }}" alt=""></div>
+  <h1>Добро пожаловать.</h1>
+  <p>Войди через Google, чтобы продолжить на DroidInfo.</p>
+  {% if oauth_ready %}
+    <a class="google-button" href="{{ url_for('google_authorize', next=request.args.get('next')) }}"><span class="google-g">G</span> Продолжить с Google <span class="google-arrow">→</span></a>
+  {% else %}
+    <div class="oauth-warning">Вход через Google пока не подключён. Для запуска нужно добавить <code>GOOGLE_CLIENT_ID</code> и <code>GOOGLE_CLIENT_SECRET</code> в настройки сервиса.</div>
+  {% endif %}
+  <div class="login-privacy">Продолжая, ты соглашаешься с политикой конфиденциальности DroidInfo.</div>
+</section></main>
+{% endblock %}

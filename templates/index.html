@@ -1,48 +1,93 @@
-{% extends 'base.html' %}{% block title %}DroidInfo — всё о твоём ПК{% endblock %}{% block content %}<main><section class="hero wrap"><div class="hero-copy"><span class="tag"><i></i> УТИЛИТА ДЛЯ WINDOWS</span><h1>Твой компьютер.<br><span class="gradient">Без секретов.</span></h1><p class="lead">DroidInfo PC собирает характеристики компьютера в одном понятном приложении — от процессора и памяти до видеокарты и версии Windows.</p><div class="actions"><a class="button primary" href="#download">Скачать DroidInfo <b>↓</b></a><a class="button ghost" href="#features">Возможности <b>↗</b></a></div><div class="facts"><span>Windows 10 / 11</span><span>EXE · ZIP</span><span>История релизов</span></div></div><div class="hero-art"><div class="glow"></div><img src="{{ url_for('static', filename='droidinfo-logo.png') }}" alt="Логотип DroidInfo"><div class="float-chip">SYSTEM INFO <strong>PC</strong></div></div></section><section class="wrap countdown-section" aria-label="Обратный отсчёт до релиза">
-  <div class="countdown-panel">
-    <div class="countdown-heading">
-      <span class="tag"><i></i> СКОРО РЕЛИЗ</span>
-      <h2>До релиза <span class="gradient">DroidInfo</span></h2>
-      <p>Официальный запуск программы — <strong>30 января 2027 года</strong></p>
+{% extends 'base.html' %}
+{% block title %}DroidInfo — твой ПК. Вся информация.{% endblock %}
+{% block content %}
+<main>
+  <section class="hero-shell">
+    <div class="hero-copy">
+      <div class="eyebrow"><span class="eyebrow-dot"></span> DROIDINFO PC · ДЛЯ WINDOWS</div>
+      <h1>Знакомься.<br><span>Со своим ПК.</span></h1>
+      <p class="hero-description">Вся информация о компьютере — от процессора до видеокарты — в одном простом и аккуратном приложении.</p>
+      <div class="hero-actions">
+        <a class="button button-dark" href="#download">Скачать DroidInfo <span>↓</span></a>
+        <a class="text-link" href="#features">Узнать больше <span>↗</span></a>
+      </div>
+      <div class="hero-meta"><span>Для Windows 10 и 11</span><span class="meta-separator"></span><span>EXE · ZIP · APK · IPA</span></div>
     </div>
+    <div class="hero-visual" aria-label="Логотип DroidInfo PC">
+      <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+      <div class="hero-logo-card"><img src="{{ url_for('static', filename='droidinfo-logo.png') }}" alt="DroidInfo"></div>
+      <div class="floating-label"><span class="status-dot"></span> SYSTEM INFORMATION</div>
+    </div>
+  </section>
+
+  <section class="countdown-wrap" aria-label="Обратный отсчёт до релиза">
+    <div class="countdown-copy"><div class="eyebrow">СЛЕДУЮЩАЯ ГЛАВА</div><h2>Большой запуск — <span>30 января 2027</span></h2><p id="countdown-note">Готовим DroidInfo PC к запуску.</p></div>
     <div class="countdown" id="release-countdown" aria-live="polite">
       <div class="time-unit"><strong id="cd-days">—</strong><span>дней</span></div>
       <div class="time-unit"><strong id="cd-hours">—</strong><span>часов</span></div>
       <div class="time-unit"><strong id="cd-minutes">—</strong><span>минут</span></div>
       <div class="time-unit"><strong id="cd-seconds">—</strong><span>секунд</span></div>
     </div>
-    <p class="countdown-note" id="countdown-note">Готовим DroidInfo PC к запуску 🚀</p>
-  </div>
-</section>
-<script>
-(() => {
-  // Отсчёт до начала 30 января 2027 года по местному времени посетителя.
-  const target = new Date(2027, 0, 30, 0, 0, 0).getTime();
-  const ids = ['days', 'hours', 'minutes', 'seconds'];
-  const els = ids.map(id => document.getElementById('cd-' + id));
-  const box = document.getElementById('release-countdown');
-  const note = document.getElementById('countdown-note');
-  const pad = n => String(n).padStart(2, '0');
+  </section>
+  <script>
+    (() => {
+      const target = new Date(2027, 0, 30, 0, 0, 0).getTime();
+      const ids = ['days','hours','minutes','seconds'];
+      const els = ids.map(id => document.getElementById('cd-' + id));
+      const box = document.getElementById('release-countdown');
+      const note = document.getElementById('countdown-note');
+      const pad = n => String(n).padStart(2, '0');
+      function tick() {
+        const diff = target - Date.now();
+        if (diff <= 0) {
+          box.hidden = true;
+          note.textContent = 'DroidInfo уже вышел. Загляни в центр загрузок!';
+          return;
+        }
+        const total = Math.floor(diff / 1000);
+        const values = [Math.floor(total / 86400),Math.floor(total % 86400 / 3600),Math.floor(total % 3600 / 60),total % 60];
+        els.forEach((el,i) => el.textContent = i === 0 ? values[i] : pad(values[i]));
+      }
+      tick(); window.setInterval(tick, 1000);
+    })();
+  </script>
 
-  function updateCountdown() {
-    const diff = target - Date.now();
-    if (diff <= 0) {
-      box.hidden = true;
-      note.textContent = 'DroidInfo уже вышел! Следи за обновлениями и скачивай программу ниже.';
-      note.classList.add('released');
-      return;
-    }
-    const total = Math.floor(diff / 1000);
-    const values = [
-      Math.floor(total / 86400),
-      Math.floor((total % 86400) / 3600),
-      Math.floor((total % 3600) / 60),
-      total % 60
-    ];
-    els.forEach((el, i) => el.textContent = i === 0 ? values[i] : pad(values[i]));
-  }
-  updateCountdown();
-  window.setInterval(updateCountdown, 1000);
-})();
-</script>
-<section class="wrap section" id="features"><div class="section-title"><span class="tag">ВОЗМОЖНОСТИ</span><h2>Вся система — <span class="gradient">как на ладони</span></h2><p>Самое важное о компьютере в одном приложении.</p></div><div class="grid"><article class="card"><div class="card-icon">▦</div><h3>Компоненты ПК</h3><p>Процессор, материнская плата, оперативная память и накопители.</p></article><article class="card"><div class="card-icon">◈</div><h3>Графика</h3><p>Определение видеокарты и производителя: NVIDIA, AMD или Intel.</p></article><article class="card"><div class="card-icon">⌘</div><h3>Windows</h3><p>Версия операционной системы и основные параметры компьютера.</p></article></div></section><section class="wrap section" id="download"><div class="download-panel"><div><span class="tag">ПОСЛЕДНИЙ РЕЛИЗ</span>{% if latest %}<h2>DroidInfo PC <span class="cyan">v{{ latest.version }}</span></h2><p class="muted">Опубликовано: {{ latest.published_at[:10] }}</p><p>{{ latest.notes }}</p>{% else %}<h2>Первая версия <span class="cyan">скоро</span></h2><p class="muted">Здесь появится актуальная версия приложения после публикации первого релиза.</p>{% endif %}</div><div class="download-actions">{% if latest and latest.exe_file %}<a class="button primary" href="{{ url_for('download', release_id=latest.id, kind='exe') }}">Скачать EXE ↓</a>{% endif %}{% if latest and latest.zip_file %}<a class="button ghost" href="{{ url_for('download', release_id=latest.id, kind='zip') }}">Скачать ZIP ↓</a>{% endif %}{% if not latest %}<span class="tag">РЕЛИЗ ЕЩЁ НЕ ОПУБЛИКОВАН</span>{% endif %}</div></div></section><section class="wrap section" id="history"><div class="section-title"><span class="tag">CHANGELOG</span><h2>История обновлений</h2></div>{% if releases %}<div class="history">{% for item in releases %}<article class="release"><div><span class="version">v{{ item.version }}</span><span class="muted">{{ item.published_at[:10] }}</span></div><p>{{ item.notes }}</p></article>{% endfor %}</div>{% else %}<div class="empty">Пока нет опубликованных версий. Загляни позже!</div>{% endif %}</section></main>{% endblock %}
+  <section class="section-block features-section" id="features">
+    <div class="section-heading"><div class="eyebrow">ВСЁ НА СВОИХ МЕСТАХ</div><h2>Твой компьютер.<br><span>Как на ладони.</span></h2><p>Главные характеристики системы — без сложных меню и лишнего шума.</p></div>
+    <div class="feature-grid">
+      <article class="feature-card"><div class="feature-symbol">⌘</div><h3>Процессор и память</h3><p>Узнай модель процессора, объём оперативной памяти и параметры системы.</p><span class="feature-index">01</span></article>
+      <article class="feature-card"><div class="feature-symbol">▧</div><h3>Графика</h3><p>Определение видеокарт NVIDIA, AMD и Intel и сведений о графической системе.</p><span class="feature-index">02</span></article>
+      <article class="feature-card"><div class="feature-symbol">◫</div><h3>Windows и накопители</h3><p>Версия Windows, диски и важные сведения о конфигурации твоего ПК.</p><span class="feature-index">03</span></article>
+    </div>
+  </section>
+
+  <section class="download-section" id="download">
+    <div class="download-top"><div><div class="eyebrow">ЦЕНТР ЗАГРУЗОК</div><h2>Всё готово.<br><span>Остался один клик.</span></h2></div><p>Загружай актуальную версию DroidInfo PC только с официального сайта.</p></div>
+    {% if latest %}
+      <div class="latest-release">
+        <div class="release-main"><div class="release-app-icon"><img src="{{ url_for('static', filename='droidinfo-logo.png') }}" alt=""></div><div><div class="release-name">DroidInfo PC <span>v{{ latest.version }}</span></div><div class="release-date">Опубликовано {{ latest.published_at[:10] }}</div></div></div>
+        <div class="release-notes">{{ latest.notes }}</div>
+        <div class="release-downloads">
+          {% if latest.exe_file %}<a class="button button-dark" href="{{ url_for('download', release_id=latest.id, kind='exe') }}">Скачать EXE ↓</a>{% endif %}
+          {% if latest.zip_file %}<a class="button button-outline" href="{{ url_for('download', release_id=latest.id, kind='zip') }}">Скачать ZIP ↓</a>{% endif %}
+          {% if latest.apk_file %}<a class="button button-outline" href="{{ url_for('download', release_id=latest.id, kind='apk') }}">Скачать APK ↓</a>{% endif %}
+          {% if latest.ipa_file %}<a class="button button-outline" href="{{ url_for('download', release_id=latest.id, kind='ipa') }}">Скачать IPA ↓</a>{% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-state"><div class="empty-mark">✳</div><h3>Первая версия уже на подходе.</h3><p>Как только релиз будет опубликован, здесь появятся ссылки на скачивание.</p><span class="release-pill">РЕЛИЗ ЕЩЁ НЕ ОПУБЛИКОВАН</span></div>
+    {% endif %}
+  </section>
+
+  <section class="section-block history-section" id="history">
+    <div class="section-heading compact"><div class="eyebrow">ИСТОРИЯ ВЕРСИЙ</div><h2>Каждое обновление<br><span>имеет значение.</span></h2></div>
+    {% if releases %}
+      <div class="history-list">{% for item in releases %}<article class="history-row"><div class="history-version">v{{ item.version }}</div><div class="history-description"><p>{{ item.notes }}</p><span>{{ item.published_at[:10] }}</span></div><span class="history-arrow">↗</span></article>{% endfor %}</div>
+    {% else %}
+      <div class="history-empty">История обновлений появится здесь после первого релиза.</div>
+    {% endif %}
+  </section>
+
+  <section class="support-strip"><div><div class="eyebrow">МЫ НА СВЯЗИ</div><h2>Нужна помощь?</h2><p>Сообщи об ошибке или предложи идею для следующего обновления.</p></div><a class="button button-outline" href="https://t.me/DroidInfoSupportBot" target="_blank" rel="noopener">Открыть поддержку <span>↗</span></a></section>
+</main>
+{% endblock %}

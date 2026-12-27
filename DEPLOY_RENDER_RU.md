@@ -47,3 +47,17 @@ Invoke-RestMethod -Method Post -Uri "https://api.telegram.org/bot$token/setWebho
 
 ## Локальный запуск на Windows
 Запусти `run_windows.bat`. Он создаст виртуальное окружение, установит зависимости и запустит сайт.
+
+
+## Настройка нового входа Google (ветка apple-redesign)
+
+Перед публикацией редизайна настрой OAuth в Google Cloud Console:
+
+1. Создай OAuth client ID типа **Web application**.
+2. Добавь разрешённые origins: `https://droidinfo.cc` и, если нужен тест Render, `https://droidinfo-portal.onrender.com`.
+3. Добавь redirect URI: `https://droidinfo.cc/auth/google/callback` и тестовый Render URI `https://droidinfo-portal.onrender.com/auth/google/callback`.
+4. В Render → Environment добавь секреты `GOOGLE_CLIENT_ID` и `GOOGLE_CLIENT_SECRET`. Не добавляй их в GitHub или код.
+5. Для закрытия админки по дополнительному адресу установи `ADMIN_PATH=/secret-admin` (это не заменяет пароль).
+6. Для ограничения админки конкретным Google-аккаунтом установи `ADMIN_GOOGLE_EMAIL` с адресом владельца.
+
+Сайт и загрузки требуют Google-входа. Админ-панель дополнительно требует пароль администратора. Без OAuth credentials вход намеренно не работает, поэтому не публикуй эту ветку до настройки переменных.

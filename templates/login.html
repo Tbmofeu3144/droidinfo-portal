@@ -1,1 +1,5 @@
-{% extends 'base.html' %}{% block title %}Вход в админ-панель — DroidInfo{% endblock %}{% block content %}<main class="auth wrap"><form class="form-card narrow" method="post"><span class="tag">ЗАКРЫТЫЙ РАЗДЕЛ</span><h1>Вход в <span class="gradient">админ-панель</span></h1><p class="muted">Введи пароль администратора, чтобы управлять релизами DroidInfo.</p><label>Пароль<input type="password" name="password" required autocomplete="current-password" autofocus></label><button class="button primary full" type="submit">Войти →</button><a class="back" href="{{ url_for('index') }}">← Вернуться на сайт</a></form></main>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Вход — DroidInfo{% endblock %}
+{% block content %}
+<main class="login-shell"><form class="login-card" method="post"><div class="eyebrow">ЗАЩИЩЁННЫЙ РАЗДЕЛ</div><div class="login-mark"><img src="{{ url_for('static', filename='droidinfo-logo.png') }}" alt=""></div><h1>С возвращением.</h1><p>Войди, чтобы управлять релизами DroidInfo.</p><label>Пароль администратора<input type="password" name="password" required autocomplete="current-password" autofocus></label><button class="button button-dark login-submit" type="submit">Продолжить <span>→</span></button><a class="login-back" href="{{ url_for('index') }}">← Вернуться на сайт</a></form></main>
+{% endblock %}
