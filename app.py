@@ -13,6 +13,8 @@ from flask import (
     send_from_directory, session, url_for
 )
 from werkzeug.security import check_password_hash
+from werkzeug.middleware.proxy_fix import ProxyFix
+from authlib.integrations.flask_client import OAuth
 from werkzeug.utils import secure_filename
 
 BASE = Path(__file__).resolve().parent
@@ -23,6 +25,23 @@ DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
+)
+oauth = OAuth(app)
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET:
+    oauth.register(
+        name="google",
+        client_id=GOOGLE_CLIENT_ID,
+        client_secret=GOOGLE_CLIENT_SECRET,
+        server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
+        client_kwargs={"scope": "openid email profile"},
+    )
 app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("MAX_UPLOAD_MB", "1024")) * 1024 * 1024
 
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
@@ -251,10 +270,24 @@ def handle_telegram_update(update):
     telegram_send(ADMIN_TELEGRAM_ID, admin_text)
 
 
+def login_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not session.get("user"):
+            return redirect(url_for("google_login", next=request.full_path.rstrip("?")))
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def safe_next(value):
+    # Only allow same-site relative paths to avoid open redirects.
+    return value if value and value.startswith("/") and not value.startswith("//") else url_for("index")
+
+
 def admin_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
-        if not session.get("admin"):
+        if not session.get("user") or not session.get("admin"):
             return redirect(url_for("login", next=request.path))
         return fn(*args, **kwargs)
     return wrapper
@@ -291,7 +324,56 @@ def healthz():
     return jsonify(status="ok")
 
 
+@app.route("/login")
+def google_login():
+    if session.get("user"):
+        return redirect(safe_next(request.args.get("next")))
+    if not (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET):
+        return render_template("auth.html", oauth_ready=False), 503
+    return render_template("auth.html", oauth_ready=True)
+
+
+@app.route("/auth/google")
+def google_authorize():
+    if not (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET):
+        flash("Вход через Google ещё не настроен. Администратору нужно добавить OAuth-ключи в Render.", "error")
+        return redirect(url_for("google_login"))
+    redirect_uri = url_for("google_callback", _external=True)
+    return oauth.google.authorize_redirect(redirect_uri)
+
+
+@app.route("/auth/google/callback")
+def google_callback():
+    if not (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET):
+        return redirect(url_for("google_login"))
+    try:
+        token = oauth.google.authorize_access_token()
+        userinfo = token.get("userinfo") or oauth.google.userinfo()
+    except Exception:
+        app.logger.exception("Google OAuth callback failed")
+        flash("Не удалось войти через Google. Попробуй ещё раз.", "error")
+        return redirect(url_for("google_login"))
+    email = (userinfo.get("email") or "").strip().lower()
+    if not email or not userinfo.get("email_verified"):
+        flash("Google не подтвердил адрес аккаунта. Попробуй другой аккаунт.", "error")
+        return redirect(url_for("google_login"))
+    session.clear()
+    session["user"] = {
+        "email": email,
+        "name": userinfo.get("name") or email,
+        "picture": userinfo.get("picture"),
+    }
+    return redirect(safe_next(session.pop("oauth_next", None) or request.args.get("next")))
+
+
+@app.route("/logout", methods=["POST"])
+def google_logout():
+    session.clear()
+    return redirect(url_for("google_login"))
+
+
 @app.route("/")
+@login_required
 def index():
     with db() as con:
         releases = con.execute("SELECT * FROM releases ORDER BY id DESC").fetchall()
@@ -316,6 +398,7 @@ def telegram_webhook():
 
 
 @app.route("/download/<int:release_id>/<kind>")
+@login_required
 def download(release_id, kind):
     if kind not in ("exe", "zip"):
         abort(404)
@@ -330,6 +413,7 @@ def download(release_id, kind):
 
 
 @app.route(f"{ADMIN_PATH}/login", methods=["GET", "POST"])
+@login_required
 def login():
     if request.method == "POST":
         password = request.form.get("password", "")
@@ -339,7 +423,6 @@ def login():
         elif ADMIN_PASSWORD:
             valid = secrets.compare_digest(password, ADMIN_PASSWORD)
         if valid:
-            session.clear()
             session["admin"] = True
             return redirect(request.args.get("next") or url_for("dashboard"))
         flash("Неверный пароль. Попробуй ещё раз.", "error")
