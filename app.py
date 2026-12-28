@@ -491,10 +491,31 @@ def download(release_id, kind):
         row = con.execute("SELECT * FROM releases WHERE id=?", (release_id,)).fetchone()
     if not row:
         abort(404)
+
     filename = row[f"{kind}_file"]
-    if not filename or not (UPLOAD_DIR / filename).is_file():
+    if not filename:
         abort(404)
-    return send_from_directory(UPLOAD_DIR, filename, as_attachment=True, download_name=filename)
+
+    # GitHub Releases is the durable primary file store. Keep the local copy
+    # as a fallback for releases that have not been mirrored successfully.
+    if row["github_release_url"]:
+        repo = os.environ.get(
+            "GITHUB_RELEASES_REPO", "Tbmofeu3144/DroidInfo-releases-"
+        ).strip()
+        tag = "v" + row["version"]
+        asset_url = (
+            "https://github.com/" + repo + "/releases/download/"
+            + requests.utils.quote(tag, safe="")
+            + "/" + requests.utils.quote(filename, safe="")
+        )
+        return redirect(asset_url, code=302)
+
+    local_file = UPLOAD_DIR / filename
+    if local_file.is_file():
+        return send_from_directory(
+            UPLOAD_DIR, filename, as_attachment=True, download_name=filename
+        )
+    abort(404)
 
 
 @app.route(f"{ADMIN_PATH}/login", methods=["GET", "POST"])
