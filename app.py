@@ -322,7 +322,7 @@ def save_upload(field, version, ext):
 def mirror_release_to_github(version, notes, files):
     """Create/update the matching GitHub Release and mirror uploaded assets."""
     token = os.environ.get("GITHUB_RELEASES_TOKEN", "").strip()
-    repo = os.environ.get("GITHUB_RELEASES_REPO", "Tbmofeu3144/DroidInfo-releases-").strip()
+    repo = os.environ.get("GITHUB_RELEASES_REPO", "Tbmofeu3144/droidinfo").strip()
     if not token:
         return None, "В Render не задан GITHUB_RELEASES_TOKEN."
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
@@ -492,7 +492,17 @@ def download(release_id, kind):
     if not row:
         abort(404)
     filename = row[f"{kind}_file"]
-    if not filename or not (UPLOAD_DIR / filename).is_file():
+    if not filename:
+        abort(404)
+    repo = os.environ.get("GITHUB_RELEASES_REPO", "Tbmofeu3144/droidinfo").strip()
+    if row["github_release_url"]:
+        asset_url = (
+            "https://github.com/" + repo + "/releases/download/v"
+            + requests.utils.quote(row["version"], safe=".-_+")
+            + "/" + requests.utils.quote(Path(filename).name)
+        )
+        return redirect(asset_url, code=302)
+    if not (UPLOAD_DIR / filename).is_file():
         abort(404)
     return send_from_directory(UPLOAD_DIR, filename, as_attachment=True, download_name=filename)
 

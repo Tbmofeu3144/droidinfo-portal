@@ -76,10 +76,10 @@
           {% if latest.apk_file %}<a class="button button-outline" href="{{ url_for('download', release_id=latest.id, kind='apk') }}">Скачать APK ↓</a>{% endif %}
           {% if latest.ipa_file %}<a class="button button-outline" href="{{ url_for('download', release_id=latest.id, kind='ipa') }}">Скачать IPA ↓</a>{% endif %}
         </div>
-        <p class="download-fallback">Проблемы со скачиванием с сайта? <a href="https://github.com/Tbmofeu3144/DroidInfo-releases-/releases" target="_blank" rel="noopener">Открыть резервные релизы на GitHub ↗</a></p>
+        <p class="download-fallback">Проблемы со скачиванием с сайта? <a href="https://github.com/Tbmofeu3144/droidinfo/releases" target="_blank" rel="noopener">Открыть резервные релизы на GitHub ↗</a></p>
       </div>
     {% else %}
-      <div class="empty-state"><div class="empty-mark">✳</div><h3>Первая версия уже на подходе.</h3><p>Как только релиз будет опубликован, здесь появятся ссылки на скачивание.</p><span class="release-pill">РЕЛИЗ ЕЩЁ НЕ ОПУБЛИКОВАН</span><p class="download-fallback"><a href="https://github.com/Tbmofeu3144/DroidInfo-releases-/releases" target="_blank" rel="noopener">Проверить резервные релизы на GitHub ↗</a></p></div>
+      <div class="empty-state"><div class="empty-mark">✳</div><h3>Первая версия уже на подходе.</h3><p>Как только релиз будет опубликован, здесь появятся ссылки на скачивание.</p><span class="release-pill">РЕЛИЗ ЕЩЁ НЕ ОПУБЛИКОВАН</span><p class="download-fallback"><a href="https://github.com/Tbmofeu3144/droidinfo/releases" target="_blank" rel="noopener">Проверить резервные релизы на GitHub ↗</a></p></div>
     {% endif %}
   </section>
 

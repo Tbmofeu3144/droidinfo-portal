@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>.language-picker{position:relative;flex:0 0 auto}.language-trigger{border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);padding:8px 11px;font-size:11px;cursor:pointer;white-space:nowrap}.language-options{position:absolute;right:0;top:calc(100% + 10px);z-index:40;min-width:145px;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}.language-options[hidden]{display:none}.language-options button{display:block;width:100%;padding:9px 11px;border:0;border-radius:8px;text-align:left;background:transparent;color:var(--text);font:inherit;font-size:12px;cursor:pointer}.language-options button:hover,.language-options button[aria-current=true]{background:var(--surface-2)}@media(max-width:600px){.site-header{gap:8px}.main-nav{gap:10px}.main-nav a:nth-child(2),.main-nav a:nth-child(3){display:none}.language-trigger{font-size:10px;padding:7px 8px}}</style>
 </head>
 <body>
   <header class="site-header">
@@ -25,6 +26,17 @@
       <a class="nav-support" href="https://t.me/DroidInfoSupportBot" target="_blank" rel="noopener">Поддержка <span>↗</span></a>
       {% if session.get('user') %}<span class="account-email">{{ session['user']['email'] }}</span><form class="nav-logout" method="post" action="{{ url_for('google_logout') }}"><button type="submit">Выйти</button></form>{% else %}<a href="{{ url_for('google_login') }}">Войти</a>{% endif %}
     </nav>
+    <div class="language-picker" id="language-picker">
+      <button class="language-trigger" type="button" aria-expanded="false" aria-label="Выбрать язык"><span id="current-language">Русский</span> <span aria-hidden="true">⌄</span></button>
+      <div class="language-options" id="language-options" hidden>
+        <button type="button" data-language="ru">Русский</button>
+        <button type="button" data-language="en">English</button>
+        <button type="button" data-language="de">Deutsch</button>
+        <button type="button" data-language="fr">Français</button>
+        <button type="button" data-language="es">Español</button>
+        <button type="button" data-language="zh">中文</button>
+      </div>
+    </div>
     <button class="theme-toggle" type="button" id="theme-toggle" aria-label="Переключить тему"><span class="theme-icon">☼</span></button>
   </header>
 
@@ -60,5 +72,6 @@
       });
     })();
   </script>
+  <script src="{{ url_for('static', filename='i18n.js') }}" defer></script>
 </body>
 </html>
