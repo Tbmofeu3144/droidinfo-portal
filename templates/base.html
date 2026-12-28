@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>.language-picker{position:relative;flex:0 0 auto}.language-trigger{border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);padding:8px 11px;font-size:11px;cursor:pointer;white-space:nowrap}.language-options{position:absolute;right:0;top:calc(100% + 10px);z-index:40;min-width:145px;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}.language-options[hidden]{display:none}.language-options button{display:block;width:100%;padding:9px 11px;border:0;border-radius:8px;text-align:left;background:transparent;color:var(--text);font:inherit;font-size:12px;cursor:pointer}.language-options button:hover,.language-options button[aria-current=true]{background:var(--surface-2)}@media(max-width:600px){.site-header{gap:8px}.main-nav{gap:10px}.main-nav a:nth-child(2),.main-nav a:nth-child(3){display:none}.language-trigger{font-size:10px;padding:7px 8px}}</style>
 </head>
 <body>
   <header class="site-header">
