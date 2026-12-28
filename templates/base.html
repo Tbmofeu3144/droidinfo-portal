@@ -25,6 +25,17 @@
       <a class="nav-support" href="https://t.me/DroidInfoSupportBot" target="_blank" rel="noopener">Поддержка <span>↗</span></a>
       {% if session.get('user') %}<span class="account-email">{{ session['user']['email'] }}</span><form class="nav-logout" method="post" action="{{ url_for('google_logout') }}"><button type="submit">Выйти</button></form>{% else %}<a href="{{ url_for('google_login') }}">Войти</a>{% endif %}
     </nav>
+    <div class="language-picker" id="language-picker">
+      <button class="language-trigger" type="button" aria-expanded="false" aria-label="Выбрать язык"><span id="current-language">Русский</span> <span aria-hidden="true">⌄</span></button>
+      <div class="language-options" id="language-options" hidden>
+        <button type="button" data-language="ru">Русский</button>
+        <button type="button" data-language="en">English</button>
+        <button type="button" data-language="de">Deutsch</button>
+        <button type="button" data-language="fr">Français</button>
+        <button type="button" data-language="es">Español</button>
+        <button type="button" data-language="zh">中文</button>
+      </div>
+    </div>
     <button class="theme-toggle" type="button" id="theme-toggle" aria-label="Переключить тему"><span class="theme-icon">☼</span></button>
   </header>
 
@@ -60,5 +71,6 @@
       });
     })();
   </script>
+  <script src="{{ url_for('static', filename='i18n.js') }}" defer></script>
 </body>
 </html>
